@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MindGrid — Daily Brain Puzzle</title>
+<style>
+:root{
+  --bg:#0b1020; --bg2:#141c33; --panel:#141b30; --panel2:#1c2540;
+  --text:#e8edff; --muted:#8e9bc4;
+  --accent:#5b8cff; --accent2:#7de2d1; --gold:#ffc857;
+  --fill:#5b8cff; --line:#28324f; --lineStrong:#4a5a8c;
+  --good:#3ddc97; --bad:#ff6b6b;
+}
+body.theme-forest{--bg:#08130e;--bg2:#0f2a1d;--panel:#0d2118;--panel2:#143024;--text:#e6fff3;--muted:#7fb79a;--accent:#37d67a;--accent2:#9ef0c4;--fill:#37d67a;--line:#1c3f2f;--lineStrong:#2f6b4f}
+body.theme-sunset{--bg:#190a10;--bg2:#3a1626;--panel:#2a101c;--panel2:#3d1826;--text:#ffeef2;--muted:#c48fa4;--accent:#ff7a59;--accent2:#ffb38a;--fill:#ff7a59;--line:#4a1e2e;--lineStrong:#7a3350}
+body.theme-ocean{--bg:#04121f;--bg2:#0a2740;--panel:#071d2e;--panel2:#0d2c44;--text:#e3f6ff;--muted:#79aecb;--accent:#38bdf8;--accent2:#8ee6ff;--fill:#38bdf8;--line:#0f3b57;--lineStrong:#1d6288}
+body.theme-mono{--bg:#0b0b0b;--bg2:#1a1a1a;--panel:#141414;--panel2:#1f1f1f;--text:#ededed;--muted:#8a8a8a;--accent:#d4d4d4;--accent2:#ffffff;--fill:#d4d4d4;--line:#2a2a2a;--lineStrong:#565656}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(circle at 50% -10%,var(--bg2),var(--bg) 65%);
+  background-attachment:fixed;
+  color:var(--text); min-height:100dvh; overflow-x:hidden;
+  -webkit-user-select:none;user-select:none;
+}
+body.kid-mode .cell{font-size:calc(var(--cell)*.62);font-weight:900}
+body.kid-mode .clue-row,body.kid-mode .clue-col{font-size:calc(var(--cell)*.52);font-weight:900;color:var(--text)}
+body.kid-mode .grid{border-width:3px;border-radius:8px}
+body.kid-mode .cell{border-right-width:2px;border-bottom-width:2px}
+body.kid-mode .cell.filled{box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+
+#app{max-width:780px;margin:0 auto;padding:14px 12px 48px;min-height:100dvh}
+.screen{display:none}
+.screen.active{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:14px}
+button:disabled{cursor:default;opacity:.55}
+h1,h2,h3{margin:0 0 8px}
+h2{font-size:19px}
+.small{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.big{font-size:30px;font-weight:800;line-height:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.primary{background:var(--accent);color:#07101f;font-weight:800;border-radius:14px;padding:15px 18px;font-size:16px;transition:transform .08s,filter .15s}
+.primary:active{transform:scale(.98)}
+.ghost{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 12px;color:var(--text);font-weight:600;transition:background .15s}
+.ghost:active{background:var(--panel2)}
+.btn-col{display:flex;flex-direction:column;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- profiles ---------- */
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-bottom:14px}
+.pf{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center;transition:border-color .15s,transform .08s}
+.pf:active{transform:scale(.97)}
+.pf.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(91,140,255,.22) inset}
+.pf .av{font-size:30px;line-height:1.2}
+.pf .nm{font-size:13px;font-weight:700;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf .lv{font-size:11px;color:var(--muted)}
+.input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--text);font-size:15px;font-family:inherit;outline:none}
+.input:focus{border-color:var(--accent)}
+.av-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.av-btn{font-size:24px;padding:8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);line-height:1}
+.av-btn.sel{border-color:var(--accent);background:rgba(91,140,255,.16)}
+
+/* ---------- home ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px}
+.coinpill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--gold);white-space:nowrap}
+.hero{text-align:center;margin:6px 0 20px}
+.hero h1{font-size:34px;letter-spacing:-.02em;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .tag{color:var(--muted);font-size:13px;margin:4px 0 0}
+.lvlrow{display:flex;align-items:center;gap:14px}
+.xpbar{flex:1;height:10px;background:var(--panel2);border-radius:999px;overflow:hidden}
+.xpbar>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .35s}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+
+/* ---------- game ---------- */
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hud-stats{display:flex;gap:6px;flex:1;flex-wrap:wrap;justify-content:center}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.coins{color:var(--gold)}
+.chip.danger{color:var(--bad);border-color:var(--bad);animation:pulse .8s infinite}
+.chip.kidchip{color:var(--accent2);border-color:var(--accent2)}
+@keyframes pulse{50%{opacity:.5}}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.board-wrap{display:flex;justify-content:center;margin:8px 0 16px;min-height:200px}
+.board{
+  display:grid;
+  grid-template-columns:calc(var(--clues)*var(--cell)) calc(var(--n)*var(--cell));
+  grid-template-rows:calc(var(--clues)*var(--cell)) calc(var(--n)*var(--cell));
+}
+.corner{}
+.clues-col{display:grid;height:100%}
+.clues-row{display:grid;width:100%}
+.clue-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:5px;font-size:calc(var(--cell)*.44);font-weight:700;color:var(--muted);line-height:1.12;transition:color .2s}
+.clue-row{display:flex;justify-content:flex-end;align-items:center;gap:.3em;padding-right:6px;font-size:calc(var(--cell)*.44);font-weight:700;color:var(--muted);transition:color .2s}
+.clue-col.done,.clue-row.done{color:var(--lineStrong);opacity:.5}
+.grid{
+  display:grid;border:2px solid var(--lineStrong);border-radius:4px;
+  touch-action:none;overflow:hidden;background:var(--panel);
+}
+.cell{
+  display:flex;align-items:center;justify-content:center;
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  font-size:calc(var(--cell)*.55);color:var(--muted);font-weight:800;
+  transition:background .08s;background:var(--panel);
+}
+.cell.bl{border-left:2px solid var(--lineStrong)}
+.cell.bt{border-top:2px solid var(--lineStrong)}
+.cell.filled{background:var(--fill);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);animation:pop .12s ease}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.cell.filled.locked{background:var(--accent2)}
+.cell.marked{color:var(--lineStrong)}
+.cell.shake{animation:shake .3s ease;background:rgba(255,107,107,.18);border-color:var(--bad)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.cell.hintglow{outline:3px solid var(--gold);outline-offset:-3px;background:rgba(255,200,87,.2)}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;min-width:64px;justify-content:center}
+.tool.active{border-color:var(--accent);background:rgba(91,140,255,.16);color:var(--accent2)}
+.tool.boost{color:var(--gold)}
+
+/* floating help button in game */
+.help-fab{
+  position:fixed;right:14px;bottom:86px;width:54px;height:54px;border-radius:50%;
+  background:var(--accent);color:#07101f;font-size:26px;font-weight:900;
+  box-shadow:0 6px 20px rgba(91,140,255,.45);z-index:60;
+  display:none;align-items:center;justify-content:center;padding-bottom:3px;
+  transition:transform .12s,box-shadow .2s;
+}
+.help-fab.show{display:flex}
+.help-fab:active{transform:scale(.94)}
+body.kid-mode .help-fab{background:var(--gold);width:62px;height:62px;font-size:30px}
+
+/* visual mini-diagrams for instructions */
+.demo-grid{display:inline-grid;grid-template-columns:repeat(3,26px);gap:4px;vertical-align:middle}
+.demo-cell{width:26px;height:26px;border-radius:5px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted)}
+.demo-cell.on{background:var(--fill);border-color:transparent}
+.demo-row{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px}
+.demo-clue{font-weight:900;font-size:17px;color:var(--accent2);min-width:30px;text-align:center}
+
+/* ---------- store / board ---------- */
+.store-item{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px}
+.si-icon{font-size:24px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border-radius:12px;flex-shrink:0}
+.si-body{flex:1;min-width:0}
+.si-name{font-weight:700;font-size:14px}
+.si-desc{font-size:12px;color:var(--muted);margin-top:2px}
+.buy{background:var(--accent);color:#07101f;font-weight:800;border-radius:11px;padding:10px 13px;font-size:13px;white-space:nowrap}
+.buy.owned{background:var(--panel2);color:var(--muted)}
+.lb-row{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:7px;font-size:13px}
+.lb-rank{font-weight:800;width:26px;color:var(--muted);text-align:center;flex-shrink:0}
+.lb-rank.top{color:var(--gold)}
+.lb-name{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-meta{font-size:11px;color:var(--muted);text-align:right;line-height:1.35}
+.lb-score{font-weight:800;color:var(--accent2);width:64px;text-align:right;flex-shrink:0}
+
+/* ---------- modal ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(3,6,14,.76);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px;z-index:100}
+.modal-backdrop.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;width:100%;max-width:420px;max-height:88dvh;overflow-y:auto;animation:pop2 .2s ease}
+@keyframes pop2{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h2{text-align:center;margin-bottom:14px}
+.modal p{color:var(--text);font-size:14px;line-height:1.55;margin:0 0 12px}
+.mode-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.mode{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:15px;padding:15px;transition:border-color .15s}
+.mode:active{border-color:var(--accent)}
+.mode b{display:block;font-size:15px;margin-bottom:3px}
+.mode span{font-size:12.5px;color:var(--muted)}
+.score-rows{background:var(--panel2);border-radius:14px;padding:13px;margin-bottom:16px}
+.score-rows>div{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0}
+.score-rows .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:800;font-size:15px}
+.score-rows .pos{color:var(--good)} .score-rows .neg{color:var(--bad)}
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.theme-btn{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px;font-weight:700;font-size:13px}
+.swatch{width:20px;height:20px;border-radius:6px;flex-shrink:0;border:1px solid rgba(255,255,255,.2)}
+.sw-midnight{background:#5b8cff}.sw-forest{background:#37d67a}.sw-sunset{background:#ff7a59}.sw-ocean{background:#38bdf8}.sw-mono{background:#d4d4d4}
+.star-row{text-align:center;font-size:38px;letter-spacing:6px;margin:6px 0 12px}
+.kid-preview{display:inline-grid;grid-template-columns:repeat(5,18px);gap:3px;padding:10px;
+  background:var(--panel2);border-radius:12px;margin:8px auto;justify-content:center}
+.kp-cell{width:18px;height:18px;border-radius:4px;background:var(--panel);border:1px solid var(--line)}
+.kp-cell.on{background:var(--accent2);border-color:transparent}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:12px 20px;border-radius:999px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:200;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body class="theme-midnight">
+<div id="app">
+
+  <!-- ========== PROFILES ========== -->
+  <div class="screen" id="s-profiles">
+    <div class="hero"><h1>MindGrid</h1><p class="tag">Who's playing?</p></div>
+    <div class="pf-grid" id="pf-grid"></div>
+    <div class="card">
+      <div class="small" style="margin-bottom:8px">New player</div>
+      <input class="input" id="pf-name" maxlength="12" placeholder="Enter a name…">
+      <div class="av-row" id="pf-avatars"></div>
+      <label style="display:flex;align-items:flex-start;gap:9px;margin:10px 0 14px;cursor:pointer;font-size:13px;line-height:1.45">
+        <input type="checkbox" id="pf-kidmode" style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent)">
+        <span><b>Kid / Beginner Mode</b> <span style="color:var(--muted)">— picture puzzles, big tiles, no timer (ages 5–9)</span></span>
+      </label>
+      <button class="primary" style="width:100%" id="pf-create">Create Profile</button>
+    </div>
+  </div>
+
+  <!-- ========== HOME ========== -->
+  <div class="screen" id="s-home">
+    <div class="topbar">
+      <button class="ghost" id="btn-switch" style="padding:9px 14px">👤 <span id="home-name">Player</span></button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="coinpill" id="home-coins-pill">🪙 <span id="home-coins">0</span></div>
+        <button class="ghost" id="btn-settings" style="padding:8px 11px;font-size:15px">⚙</button>
+      </div>
+    </div>
+    <div class="hero"><h1>MindGrid</h1><p class="tag" id="home-tag">The daily logic ritual</p></div>
+    <div class="card" id="home-progress-card">
+      <div class="lvlrow" id="lvlrow-adult">
+        <div style="text-align:center;min-width:52px">
+          <div class="small">Level</div><div class="big" id="home-level">1</div>
+        </div>
+        <div style="flex:1">
+          <div class="xpbar"><div id="home-xpfill"></div></div>
+          <div class="small" style="margin-top:6px" id="home-xptext">0 / 100 XP</div>
+        </div>
+      </div>
+      <div class="lvlrow" id="lvlrow-kid" style="display:none">
+        <div style="text-align:center;min-width:52px">
+          <div class="small">Stage</div><div class="big" id="home-kid-stage">1</div>
+        </div>
+        <div style="flex:1">
+          <div class="xpbar"><div id="home-kidfill" style="width:0%"></div></div>
+          <div class="small" style="margin-top:6px" id="home-kidtext">0 / 7 pictures collected</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Beginner / Kid On-Ramp always visible -->
+    <div class="btn-col">
+      <div class="row2">
+        <button class="ghost" id="btn-learn" style="border-color:var(--accent2);color:var(--accent2);font-weight:800">🎓 Learn to Play</button>
+        <button class="ghost" id="btn-kidmode" style="border-color:var(--gold);color:var(--gold);font-weight:800">🧸 Kid Mode</button>
+      </div>
+      <button class="primary" id="btn-play">▶ Play Stage <span id="home-stage">1</span></button>
+      <div class="row2">
+        <button class="ghost" id="btn-board">🏆 Leaderboard</button>
+        <button class="ghost" id="btn-store">🛍 Store</button>
+      </div>
+      <div class="row2">
+        <button class="ghost" id="btn-themes">🎨 Themes</button>
+        <button class="ghost" id="btn-how">❓ How to Play</button>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat"><b id="st-solved">0</b><span>Solved</span></div>
+      <div class="stat"><b id="st-best">0</b><span>Best</span></div>
+      <div class="stat"><b id="st-streak">0</b><span>Day Streak</span></div>
+    </div>
+  </div>
+
+  <!-- ========== GAME ========== -->
+  <div class="screen" id="s-game">
+    <div class="hud">
+      <button class="icon-btn" id="btn-quit">←</button>
+      <div class="hud-stats">
+        <div class="chip" id="hud-stage">Stage 1</div>
+        <div class="chip" id="hud-size">5×5</div>
+        <div class="chip" id="hud-timewrap"><span id="hud-time">0:00</span></div>
+        <div class="chip" id="hud-modechip" style="display:none">🧸 Kid</div>
+        <div class="chip coins">🪙 <span id="hud-coins">0</span></div>
+      </div>
+      <button class="icon-btn" id="btn-pause">⏸</button>
+    </div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+    <div class="toolbar" id="game-toolbar">
+      <button class="tool active" id="tool-fill">✏️ Fill</button>
+      <button class="tool" id="tool-mark">✕ Mark</button>
+      <button class="tool" id="btn-undo">↩ Undo</button>
+      <button class="tool boost" id="btn-hint">💡 <span id="c-hint">0</span></button>
+      <button class="tool boost" id="btn-row">➖ <span id="c-row">0</span></button>
+      <button class="tool boost" id="btn-col">▮ <span id="c-col">0</span></button>
+      <button class="tool" id="btn-peek" style="display:none">👁 Peek</button>
+      <button class="tool" id="btn-practice-again" style="display:none">🔄 Replay</button>
+    </div>
+  </div>
+
+  <!-- ========== LEADERBOARD ========== -->
+  <div class="screen" id="s-board">
+    <div class="topbar">
+      <button class="ghost" id="btn-board-back" style="padding:9px 14px">← Back</button>
+      <div class="coinpill">🏆 Top 50</div>
+    </div>
+    <h2 style="text-align:center;margin:10px 0 18px">Leaderboard</h2>
+    <div id="lb-list"></div>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:16px;line-height:1.6">
+      Scores are stored on this device.<br>Connect a backend (see notes) for global rankings.
+    </p>
+  </div>
+
+  <!-- ========== STORE ========== -->
+  <div class="screen" id="s-store">
+    <div class="topbar">
+      <button class="ghost" id="btn-store-back" style="padding:9px 14px">← Back</button>
+      <div class="coinpill">🪙 <span id="store-coins">0</span></div>
+    </div>
+    <h2 style="text-align:center;margin:10px 0 18px">Store</h2>
+    <div class="small" style="margin-bottom:9px">Boosts & Unlocks</div>
+    <div id="store-list"></div>
+    <div class="small" style="margin:18px 0 9px">Coin Packs (demo)</div>
+    <div id="store-coins-list"></div>
+    <p style="color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:16px">
+      ⚠️ Demo storefront — no real payment is processed. Wire these buttons to your
+      payment provider (Stripe / Paddle / PlayFab) and verify purchases server-side before shipping.
+    </p>
+  </div>
+
+</div>
+
+<button class="help-fab" id="help-fab" aria-label="How to play">?</button>
+<div class="modal-backdrop" id="backdrop"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   MindGrid — updated with Learn Mode, Kid Picture Mode & Help
+   ========================================================= */
+
+const SAVE_KEY = 'mindgrid.v2';
+const AVATARS = ['🦊','🐼','🦉','🐙','🦄','🐸','🐯','🦖'];
+const THEME_NAMES = {midnight:'Midnight', forest:'Forest', sunset:'Sunset', ocean:'Ocean', mono:'Mono'};
+
+const KID_SHAPES = [
+  { name:'Diamond', grid:['..#..','.###.','#####','.###.','..#..'] },
+  { name:'Cross',   grid:['..#..','..#..','#####','..#..','..#..'] },
+  { name:'Rocket',  grid:['..#..','.###.','.###.','#####','..#..'] },
+  { name:'Tree',    grid:['..#..','.###.','#####','..#..','..#..'] },
+  { name:'House',   grid:['.###.','#####','#####','.###.','..#..'] },
+  { name:'Circle',  grid:['.###.','#####','#####','#####','.###.'] },
+  { name:'Fish',    grid:['..##.','#####','#####','#####','..##.'] }
+];
+
+let save = null;
+let pendingAvatar = AVATARS[0];
+
+function blankSave(){ return { profiles:{}, active:null, board:[] }; }
+function loadSave(){
+  try { save = JSON.parse(localStorage.getItem(SAVE_KEY)) || blankSave(); }
+  catch(e){ save = blankSave(); }
+  if(!save.profiles) save.profiles = {};
+  if(!save.board) save.board = [];
+}
+function persist(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){}
+}
+function P(){ return save.active ? save.profiles[save.active] : null; }
+
+function newProfile(name, avatar, kidMode){
+  return {
+    name, avatar,
+    kidMode: Boolean(kidMode),
+    stars: {},
+    stickerBook: [],
+    coins: 150,
+    xp: 0, level: 1,
+    boosts: { hint: 3, row: 1, col: 1 },
+    premium: { doubleCoins:false, autoMark:false, timeBank:false },
+    unlockedThemes: ['midnight'],
+    theme: 'midnight',
+    stage: 1,
+    stats: { solved:0, bestScore:0, totalTime:0, streak:0, lastDay:null }
+  };
+}
+
+const $ = id => document.getElementById(id);
+const backdrop = $('backdrop'), modalEl = $('modal');
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  $('help-fab').classList.toggle('show', id === 's-game');
+  if(id === 's-home') renderHome();
+  if(id === 's-store') renderStore();
+  if(id === 's-board') renderBoard();
+  if(id === 's-profiles') renderProfiles();
+}
+function openModal(html){
+  modalEl.innerHTML = html;
+  backdrop.classList.add('show');
+}
+function closeModal(){ backdrop.classList.remove('show'); modalEl.innerHTML = ''; }
+backdrop.addEventListener('click', e => { if(e.target === backdrop) closeModal(); });
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+function applyTheme(){
+  const p = P();
+  document.body.className = 'theme-' + (p ? p.theme : 'midnight');
+  document.body.classList.toggle('kid-mode', Boolean(p && p.kidMode));
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------------- PROFILES SCREEN ---------------- */
+function renderProfiles(){
+  const grid = $('pf-grid');
+  grid.innerHTML = '';
+  const names = Object.keys(save.profiles);
+  names.forEach(n => {
+    const p = save.profiles[n];
+    const d = document.createElement('button');
+    d.className = 'pf' + (save.active === n ? ' active' : '');
+    d.innerHTML = `<div class="av">${p.avatar}</div><div class="nm">${escapeHtml(p.name)}</div><div class="lv">${p.kidMode ? '🧸 Kid' : 'Lv ' + p.level}</div>`;
+    d.onclick = () => {
+      save.active = n;
+      persist();
+      applyTheme();
+      updateDailyStreak();
+      show('s-home');
+    };
+    grid.appendChild(d);
+  });
+  if(!names.length){
+    grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:10px 0">No profiles yet — create one below.</p>';
+  }
+  const ar = $('pf-avatars');
+  ar.innerHTML = '';
+  AVATARS.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'av-btn' + (a === pendingAvatar ? ' sel' : '');
+    b.textContent = a;
+    b.onclick = () => { pendingAvatar = a; renderProfiles(); };
+    ar.appendChild(b);
+  });
+}
+
+$('pf-create').onclick = () => {
+  const raw = $('pf-name').value.trim();
+  if(!raw){ toast('Enter a name first'); return; }
+  if(save.profiles[raw]){ toast('That name is taken on this device'); return; }
+  if(Object.keys(save.profiles).length >= 8){ toast('Max 8 profiles'); return; }
+  const isKid = $('pf-kidmode').checked;
+  save.profiles[raw] = newProfile(raw, pendingAvatar, isKid);
+  save.active = raw;
+  persist();
+  applyTheme();
+  updateDailyStreak();
+  $('pf-name').value = '';
+  $('pf-kidmode').checked = false;
+  show('s-home');
+  if(isKid){
+    setTimeout(() => {
+      openModal(`
+        <h2>🧸 Welcome, ${escapeHtml(raw)}!</h2>
+        <p>Want to see how to play first?</p>
+        <div class="btn-col">
+          <button class="primary" id="m-go-learn">🎓 Show Me (3 mini lessons)</button>
+          <button class="ghost" id="m-go-kid">🧸 Jump into Picture Puzzles</button>
+        </div>`);
+      $('m-go-learn').onclick = () => { closeModal(); startLearnMode(); };
+      $('m-go-kid').onclick = () => { closeModal(); show('s-game'); startKidStage(1); };
+    }, 350);
+  } else {
+    setTimeout(() => {
+      if(!p_hasPlayedEver(save.profiles[raw])){
+        openModal(`
+          <h2>New to MindGrid?</h2>
+          <p>You can jump right in, or take a 30-second guided lesson.</p>
+          <div class="btn-col">
+            <button class="primary" id="m-go-learn">🎓 Learn to Play (3 mini lessons)</button>
+            <button class="ghost" id="m-go-play">▶ Start Playing</button>
+          </div>`);
+        $('m-go-learn').onclick = () => { closeModal(); startLearnMode(); };
+        $('m-go-play').onclick = closeModal;
+      }
+    }, 350);
+  }
+};
+function p_hasPlayedEver(p){ return p && p.stats && p.stats.solved > 0; }
+
+/* ---------------- DAILY STREAK ---------------- */
+function updateDailyStreak(){
+  const p = P(); if(!p) return;
+  const today = new Date().toDateString();
+  if(p.stats.lastDay === today) return;
+  const yest = new Date(Date.now() - 864e5).toDateString();
+  p.stats.streak = (p.stats.lastDay === yest) ? p.stats.streak + 1 : 1;
+  p.stats.lastDay = today;
+  const bonus = 25 * Math.min(p.stats.streak, 7);
+  p.coins += bonus;
+  persist();
+  setTimeout(() => toast(`🔥 Day ${p.stats.streak} streak — +${bonus} coins`), 500);
+}
+
+/* ---------------- HOME ---------------- */
+function xpNeed(l){ return 100 + (l - 1) * 55; }
+
+function renderHome(){
+  const p = P(); if(!p) return show('s-profiles');
+  $('home-name').textContent = p.name;
+  $('home-coins').textContent = p.coins;
+  $('home-stage').textContent = p.stage;
+  $('home-tag').textContent = p.kidMode ? 'Picture puzzles · Just for fun' : 'The daily logic ritual';
+
+  if(p.kidMode){
+    $('lvlrow-adult').style.display = 'none';
+    $('lvlrow-kid').style.display = 'flex';
+    $('home-kid-stage').textContent = p.stage;
+    const collected = (p.stickerBook || []).length;
+    const totalStars = Object.values(p.stars || {}).reduce((a,b) => a + b, 0);
+    $('home-kidfill').style.width = Math.min(100, (collected / KID_SHAPES.length) * 100) + '%';
+    $('home-kidtext').textContent = `⭐ ${totalStars} stars · ${collected}/${KID_SHAPES.length} pictures`;
+    $('btn-play').textContent = '▶ Play Picture ' + p.stage;
+  } else {
+    $('lvlrow-adult').style.display = 'flex';
+    $('lvlrow-kid').style.display = 'none';
+    $('home-level').textContent = p.level;
+    $('home-xpfill').style.width = Math.min(100, (p.xp / xpNeed(p.level)) * 100) + '%';
+    $('home-xptext').textContent = `${p.xp} / ${xpNeed(p.level)} XP`;
+    $('btn-play').textContent = '▶ Play Stage ' + p.stage;
+  }
+
+  $('st-solved').textContent = p.stats.solved;
+  $('st-best').textContent = p.stats.bestScore;
+  $('st-streak').textContent = p.stats.streak;
+}
+
+$('btn-switch').onclick = () => { save.active = null; persist(); show('s-profiles'); };
+$('btn-board').onclick = () => show('s-board');
+$('btn-board-back').onclick = () => show('s-home');
+$('btn-store').onclick = () => show('s-store');
+$('btn-store-back').onclick = () => show('s-home');
+
+$('btn-learn').onclick = () => startLearnMode();
+$('btn-kidmode').onclick = () => { show('s-game'); startKidStage(1); };
+
+$('btn-play').onclick = () => {
+  const p = P();
+  if(p.kidMode){
+    show('s-game');
+    startKidStage(p.stage || 1);
+    return;
+  }
+  openModal(`
+    <h2>Choose your mode</h2>
+    <div class="mode-list">
+      <button class="mode" data-m="relaxed"><b>🌿 Relaxed</b><span>No clock pressure. Still scored on speed.</span></button>
+      <button class="mode" data-m="standard"><b>⏱ Standard</b><span>Beat the timer for bigger stakes.</span></button>
+    </div>
+    <button class="ghost" style="width:100%" id="m-cancel">Cancel</button>`);
+  modalEl.querySelectorAll('.mode').forEach(b => b.onclick = () => {
+    closeModal();
+    show('s-game');
+    startStage(P().stage, b.dataset.m);
+  });
+  $('m-cancel').onclick = closeModal;
+};
+
+/* ---------------- VISUAL HELP ---------------- */
+function openGameHelp(){
+  const p = P();
+  const kid = p && p.kidMode;
+  if(kid){
+    openModal(`
+      <h2>How to Play 🧸</h2>
+      <p style="font-size:15px;line-height:1.65">Color in squares to make a hidden picture!</p>
+      <p style="font-size:15px;line-height:1.65">The number tells you <b>how many squares to color</b> in that row or column.</p>
+      <div class="demo-row">
+        <span class="demo-clue">3</span>
+        <div class="demo-grid">
+          <div class="demo-cell on"></div><div class="demo-cell on"></div><div class="demo-cell on"></div>
+        </div>
+        <span style="font-size:13px">Color all 3!</span>
+      </div>
+      <div class="demo-row">
+        <span class="demo-clue">1</span>
+        <div class="demo-grid">
+          <div class="demo-cell"></div><div class="demo-cell on"></div><div class="demo-cell"></div>
+        </div>
+        <span style="font-size:13px">Color just 1!</span>
+      </div>
+      <p style="font-size:14px;line-height:1.6">👆 <b>Tap a square</b> to color it. Tap again to undo.<br>💡 Stuck? Tap the lightbulb or 👁 Peek.</p>
+      <div class="btn-col" style="margin-top:12px">
+        <button class="primary" id="m-show-me">🎓 Show me a mini lesson</button>
+        <button class="ghost" id="m-close">Got it!</button>
+      </div>`);
+  } else {
+    openModal(`
+      <h2>How to Play</h2>
+      <p>Fill the grid so every row and column matches its clue numbers.</p>
+      <div class="demo-row">
+        <span class="demo-clue">3 1</span>
+        <div class="demo-grid" style="grid-template-columns:repeat(5,24px)">
+          <div class="demo-cell on"></div><div class="demo-cell on"></div><div class="demo-cell on"></div>
+          <div class="demo-cell"></div><div class="demo-cell on"></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px">3 filled, a gap, then 1 filled — in that order.</p>
+      <p><b>Tap / click</b> fills a cell. <b>Right-click</b> or the ✕ tool marks an empty cell. Drag to paint several cells.</p>
+      <p><b>Boosts:</b> 💡 reveals one cell · ➖ solves a row · ▮ solves a column.</p>
+      <div class="btn-col" style="margin-top:10px">
+        <button class="primary" id="m-show-me">🎓 Show me a mini lesson</button>
+        <button class="ghost" id="m-close">Got it</button>
+      </div>`);
+  }
+  const sm = $('m-show-me');
+  if(sm) sm.onclick = () => { closeModal(); startLearnMode(); };
+  $('m-close').onclick = closeModal;
+}
+
+$('btn-how').onclick = openGameHelp;
+$('help-fab').onclick = openGameHelp;
+
+$('btn-settings').onclick = () => {
+  const p = P(); if(!p) return;
+  openModal(`
+    <h2>⚙ Settings</h2>
+    <div class="card" style="background:var(--panel2);margin-bottom:12px">
+      <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px;line-height:1.45">
+        <input type="checkbox" id="set-kidmode" ${p.kidMode ? 'checked' : ''} style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent)">
+        <span><b>Kid / Beginner Mode</b><br><span style="color:var(--muted);font-size:12px">Picture puzzles, big tiles, no timer, star rewards.</span></span>
+      </label>
+    </div>
+    <div class="btn-col">
+      <button class="ghost" id="m-howto">📖 How to play</button>
+      <button class="ghost" id="m-learn-now">🎓 Learn to Play (3 mini lessons)</button>
+      <button class="ghost" id="m-signout" style="color:var(--bad)">Switch profile</button>
+      <button class="primary" id="m-close">Done</button>
+    </div>`);
+  $('set-kidmode').onchange = e => {
+    p.kidMode = e.target.checked;
+    if(p.kidMode){
+      p.stars = p.stars || {};
+      p.stickerBook = p.stickerBook || [];
+      p.boosts.hint = Math.max(p.boosts.hint, 5);
+      p.stage = 1;
+    }
+    persist();
+    applyTheme();
+    closeModal();
+    toast(p.kidMode ? '🧸 Kid Mode on' : 'Adult Mode on');
+    renderHome();
+  };
+  $('m-howto').onclick = () => { closeModal(); openGameHelp(); };
+  $('m-learn-now').onclick = () => { closeModal(); startLearnMode(); };
+  $('m-signout').onclick = () => { closeModal(); save.active = null; persist(); show('s-profiles'); };
+  $('m-close').onclick = closeModal;
+};
+
+$('btn-themes').onclick = () => {
+  const p = P();
+  let html = '<h2>Themes</h2><div class="theme-grid">';
+  for(const k in THEME_NAMES){
+    const owned = p.unlockedThemes.includes(k);
+    html += `<button class="theme-btn ${owned ? '' : 'locked'}" data-t="${k}" ${owned ? '' : 'disabled'}>
+      <span class="swatch sw-${k}"></span>${THEME_NAMES[k]}${owned ? '' : ' 🔒'}</button>`;
+  }
+  html += '</div><button class="ghost" style="width:100%" id="m-close">Close</button>';
+  openModal(html);
+  modalEl.querySelectorAll('.theme-btn:not(.locked)').forEach(b => b.onclick = () => {
+    p.theme = b.dataset.t; persist(); applyTheme(); closeModal();
+  });
+  $('m-close').onclick = closeModal;
+};
+
+/* ---------------- PUZZLE GENERATION ---------------- */
+function sizeForStage(s){
+  if(s <= 5) return 5;
+  if(s <= 12) return 6;
+  if(s <= 20) return 7;
+  if(s <= 30) return 8;
+  if(s <= 42) return 9;
+  if(s <= 56) return 10;
+  if(s <= 72) return 11;
+  return 12;
+}
+
+function lineClues(arr){
+  const out = []; let run = 0;
+  for(const v of arr){ if(v) run++; else if(run){ out.push(run); run = 0; } }
+  if(run) out.push(run);
+  return out.length ? out : [0];
+}
+
+function makePuzzle(size){
+  const sol = new Array(size * size).fill(false);
+  const density = 0.44 + Math.random() * 0.14;
+  const horizSym = Math.random() < 0.55;
+  const vertSym  = Math.random() < 0.35;
+
+  const halfRows = vertSym ? Math.ceil(size / 2) : size;
+  const halfCols = horizSym ? Math.ceil(size / 2) : size;
+
+  for(let y = 0; y < halfRows; y++){
+    for(let x = 0; x < halfCols; x++){
+      if(Math.random() < density) sol[y * size + x] = true;
+    }
+  }
+  if(horizSym){
+    for(let y = 0; y < size; y++)
+      for(let x = 0; x < Math.floor(size / 2); x++)
+        sol[y * size + (size - 1 - x)] = sol[y * size + x];
+  }
+  if(vertSym){
+    for(let y = 0; y < Math.floor(size / 2); y++)
+      for(let x = 0; x < size; x++)
+        sol[(size - 1 - y) * size + x] = sol[y * size + x];
+  }
+
+  const rows = [], cols = [];
+  for(let y = 0; y < size; y++){
+    const r = []; for(let x = 0; x < size; x++) r.push(sol[y * size + x]);
+    rows.push(lineClues(r));
+  }
+  for(let x = 0; x < size; x++){
+    const c = []; for(let y = 0; y < size; y++) c.push(sol[y * size + x]);
+    cols.push(lineClues(c));
+  }
+  return { solution: sol, rows, cols };
+}
+
+function makeKidPuzzle(stage){
+  const shape = KID_SHAPES[(stage - 1) % KID_SHAPES.length];
+  const size = 5;
+  const sol = [];
+  for(let y = 0; y < size; y++)
+    for(let x = 0; x < size; x++)
+      sol.push(shape.grid[y][x] === '#');
+  const rows = [], cols = [];
+  for(let y = 0; y < size; y++){
+    const r = []; for(let x = 0; x < size; x++) r.push(sol[y * size + x]);
+    rows.push(lineClues(r));
+  }
+  for(let x = 0; x < size; x++){
+    const c = []; for(let y = 0; y < size; y++) c.push(sol[y * size + x]);
+    cols.push(lineClues(c));
+  }
+  return { solution: sol, rows, cols, shapeName: shape.name, shape };
+}
+
+/* ---------------- GAME STATE ---------------- */
+const G = {
+  size: 5, solution: [], cluesRow: [], cluesCol: [],
+  state: [], locked: new Set(), cellEls: [], rowClueEls: [], colClueEls: [],
+  errors: 0, elapsed: 0, startTime: 0, timerId: null, running: false,
+  tool: 'fill', undoStack: [], stage: 1, mode: 'relaxed',
+  timeLimit: 0, paused: false, finished: false,
+  paintTarget: undefined, painted: new Set(),
+  kidMode: false, shapeName: '', shape: null, hintsUsed: 0,
+  learnMode: false, lessonIndex: 0, lessonStep: 0, tutorialHintEl: null
+};
+
+function startStage(stage, mode){
+  const p = P();
+  G.stage = stage;
+  G.mode = mode;
+  G.kidMode = false;
+  G.learnMode = false;
+  G.hintsUsed = 0;
+  const size = sizeForStage(stage);
+  const puz = makePuzzle(size);
+
+  G.size = size;
+  G.solution = puz.solution;
+  G.cluesRow = puz.rows;
+  G.cluesCol = puz.cols;
+  G.state = new Array(size * size).fill(0);
+  G.locked = new Set();
+  G.errors = 0;
+  G.elapsed = 0;
+  G.undoStack = [];
+  G.finished = false;
+  G.paused = false;
+  G.paintTarget = undefined;
+  G.painted = new Set();
+  G.tool = 'fill';
+
+  const baseLimit = Math.round(size * size * 2.4);
+  G.timeLimit = mode === 'standard'
+    ? Math.round(baseLimit * (p.premium.timeBank ? 1.5 : 1))
+    : 0;
+
+  setupToolbarForMode('adult');
+  buildBoard();
+  renderHud();
+  startTimer();
+  startIdleNudge();
+}
+
+function startKidStage(stage){
+  const p = P();
+  G.stage = stage;
+  G.mode = 'kid';
+  G.kidMode = true;
+  G.learnMode = false;
+  G.hintsUsed = 0;
+  const puz = makeKidPuzzle(stage);
+
+  G.size = 5;
+  G.solution = puz.solution;
+  G.cluesRow = puz.rows;
+  G.cluesCol = puz.cols;
+  G.shapeName = puz.shapeName;
+  G.shape = puz.shape;
+  G.state = new Array(25).fill(0);
+  G.locked = new Set();
+  G.errors = 0;
+  G.elapsed = 0;
+  G.undoStack = [];
+  G.finished = false;
+  G.paused = false;
+  G.paintTarget = undefined;
+  G.painted = new Set();
+  G.tool = 'fill';
+  G.timeLimit = 0;
+
+  setupToolbarForMode('kid');
+  buildBoard();
+  renderHud();
+  clearInterval(G.timerId);
+  G.running = false;
+  startIdleNudge();
+}
+
+function setupToolbarForMode(which){
+  document.querySelectorAll('#s-game .tool').forEach(t => t.classList.remove('active'));
+  $('tool-fill').classList.add('active');
+  const mark = $('tool-mark');
+  const peek = $('btn-peek');
+  const replay = $('btn-practice-again');
+  const boostRow = $('btn-row');
+  const boostCol = $('btn-col');
+  const undo = $('btn-undo');
+
+  if(which === 'kid'){
+    mark.style.display = 'none';
+    peek.style.display = 'flex';
+    replay.style.display = 'flex';
+    boostRow.style.display = 'none';
+    boostCol.style.display = 'none';
+    undo.style.display = 'flex';
+    $('hud-modechip').style.display = '';
+    $('hud-modechip').classList.add('kidchip');
+    $('hud-modechip').textContent = '🧸 Kid';
+  } else if(which === 'learn'){
+    mark.style.display = 'none';
+    peek.style.display = 'none';
+    replay.style.display = 'none';
+    boostRow.style.display = 'none';
+    boostCol.style.display = 'none';
+    undo.style.display = 'none';
+    $('hud-modechip').style.display = '';
+    $('hud-modechip').classList.add('kidchip');
+    $('hud-modechip').textContent = '🎓 Learn';
+  } else {
+    mark.style.display = 'flex';
+    peek.style.display = 'none';
+    replay.style.display = 'none';
+    boostRow.style.display = 'flex';
+    boostCol.style.display = 'flex';
+    undo.style.display = 'flex';
+    $('hud-modechip').style.display = 'none';
+  }
+}
+
+function buildBoard(){
+  const N = G.size;
+  const board = $('board');
+  board.innerHTML = '';
+
+  const clueLines = G.learnMode ? 1 : (Math.ceil(N / 2) + 1);
+  const availW = Math.min(window.innerWidth - 28, 620);
+  const availH = window.innerHeight - 280;
+  let cell = Math.min(availW / (N + clueLines), availH / (N + clueLines));
+  if(G.kidMode || G.learnMode) cell = Math.min(cell, 72);
+  cell = Math.max(24, Math.min(72, Math.floor(cell)));
+
+  board.style.setProperty('--cell', cell + 'px');
+  board.style.setProperty('--n', N);
+  board.style.setProperty('--clues', clueLines);
+
+  const corner    = document.createElement('div'); corner.className = 'corner';
+  const colClues  = document.createElement('div'); colClues.className = 'clues-col';
+  colClues.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
+  const rowClues  = document.createElement('div'); rowClues.className = 'clues-row';
+  rowClues.style.gridTemplateRows = `repeat(${N}, var(--cell))`;
+  const grid      = document.createElement('div'); grid.className = 'grid';
+  grid.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
+  grid.style.gridTemplateRows = `repeat(${N}, var(--cell))`;
+
+  G.rowClueEls = []; G.colClueEls = []; G.cellEls = [];
+
+  for(let x = 0; x < N; x++){
+    const d = document.createElement('div');
+    d.className = 'clue-col';
+    G.cluesCol[x].forEach(v => { const s = document.createElement('span'); s.textContent = v; d.appendChild(s); });
+    colClues.appendChild(d);
+    G.colClueEls.push(d);
+  }
+  for(let y = 0; y < N; y++){
+    const d = document.createElement('div');
+    d.className = 'clue-row';
+    G.cluesRow[y].forEach(v => { const s = document.createElement('span'); s.textContent = v; d.appendChild(s); });
+    rowClues.appendChild(d);
+    G.rowClueEls.push(d);
+  }
+  for(let y = 0; y < N; y++){
+    for(let x = 0; x < N; x++){
+      const i = y * N + x;
+      const c = document.createElement('div');
+      let base = 'cell';
+      if(!G.kidMode && !G.learnMode){
+        if(x > 0 && x % 5 === 0) base += ' bl';
+        if(y > 0 && y % 5 === 0) base += ' bt';
+      }
+      c.className = base;
+      c.dataset.base = base;
+      c.dataset.i = i;
+      grid.appendChild(c);
+      G.cellEls.push(c);
+    }
+  }
+
+  board.append(corner, colClues, rowClues, grid);
+
+  grid.addEventListener('pointerdown', onPointerDown);
+  grid.addEventListener('pointermove', onPointerMove);
+  grid.addEventListener('contextmenu', e => e.preventDefault());
+
+  for(let i = 0; i < G.state.length; i++) updateCell(i);
+  updateCluesDone();
+}
+
+function updateCell(i){
+  const el = G.cellEls[i];
+  if(!el) return;
+  const s = G.state[i];
+  let cls = el.dataset.base;
+  if(s === 1) cls += ' filled';
+  if(s === 2) cls += ' marked';
+  if(G.locked.has(i)) cls += ' locked';
+  el.className = cls;
+  el.textContent = s === 2 ? '✕' : '';
+}
+
+/* ---------------- LEARN MODE (3 Guided Lessons) ---------------- */
+const LEARN_LESSONS = [
+  {
+    title: 'Lesson 1 — Count the squares',
+    prompt: 'This row says <b>3</b>. That means all 3 squares in this row are filled. Tap all 3 squares!',
+    size: 3,
+    solution: [1,1,1, 0,0,0, 0,0,0],
+    allowedRows: [0],
+    finishCheck: (state) => state[0] === 1 && state[1] === 1 && state[2] === 1
+  },
+  {
+    title: 'Lesson 2 — Leave a gap',
+    prompt: 'This row says <b>1</b>. Only ONE square is filled. Tap a square to try it — if it is wrong, it will gently bounce back!',
+    size: 3,
+    solution: [1,0,0, 0,0,0, 0,0,0],
+    allowedRows: [0],
+    finishCheck: (state) => state[0] === 1
+  },
+  {
+    title: 'Lesson 3 — Two numbers in a row',
+    prompt: 'A clue like <b>2 1</b> means 2 filled, a gap, then 1 filled. Tap the 3 filled squares for this row!',
+    size: 3,
+    solution: [1,1,0, 1,0,0, 0,0,0],
+    allowedRows: [0],
+    finishCheck: (state) => state[0] === 1 && state[1] === 1 && state[3] === 1
+  }
+];
+
+function startLearnMode(){
+  show('s-game');
+  G.learnMode = true;
+  G.kidMode = false;
+  G.lessonIndex = 0;
+  G.lessonStep = 0;
+  clearInterval(G.timerId);
+  G.running = false;
+  G.elapsed = 0;
+  setupToolbarForMode('learn');
+  loadLearnLesson(0);
+}
+
+function loadLearnLesson(idx){
+  const lesson = LEARN_LESSONS[idx];
+  const N = lesson.size;
+  G.size = N;
+  G.solution = lesson.solution.map(Boolean);
+  G.state = new Array(N * N).fill(0);
+  G.locked = new Set();
+  G.errors = 0;
+  G.undoStack = [];
+  G.finished = false;
+  G.paused = false;
+  G.paintTarget = undefined;
+  G.painted = new Set();
+
+  // Build clues only for allowed row; hide other clues by blanking them
+  const rows = [], cols = [];
+  for(let y = 0; y < N; y++){
+    if(lesson.allowedRows.includes(y)){
+      const r = []; for(let x = 0; x < N; x++) r.push(G.solution[y * N + x]);
+      rows.push(lineClues(r));
+    } else {
+      rows.push(['']);
+    }
+  }
+  for(let x = 0; x < N; x++) cols.push(['']);
+  G.cluesRow = rows;
+  G.cluesCol = cols;
+
+  buildBoard();
+  renderHud();
+  updateLearnPrompt();
+  highlightLessonRow(lesson.allowedRows[0]);
+}
+
+function updateLearnPrompt(){
+  const lesson = LEARN_LESSONS[G.lessonIndex];
+  $('hud-stage').textContent = lesson.title;
+  $('hud-size').textContent = G.size + '×' + G.size;
+  const status = $('hud-timewrap');
+  status.innerHTML = '<span id="hud-time">🎓</span>';
+}
+
+function highlightLessonRow(row){
+  // clear old hints
+  G.cellEls.forEach(el => el.classList.remove('hintglow'));
+  for(let x = 0; x < G.size; x++){
+    const i = row * G.size + x;
+    if(G.cellEls[i]) G.cellEls[i].classList.add('hintglow');
+  }
+}
+
+function advanceLearnLesson(){
+  G.lessonIndex++;
+  if(G.lessonIndex >= LEARN_LESSONS.length){
+    // Finished all lessons
+    G.learnMode = false;
+    openModal(`
+      <h2>🎉 You did it!</h2>
+      <p>You know how MindGrid works now! Pick what you want to play next:</p>
+      <div class="btn-col">
+        <button class="primary" id="m-kid-start">🧸 Kid Picture Puzzles</button>
+        <button class="ghost" id="m-adult-start">🧠 Adult / Daily Puzzles</button>
+        <button class="ghost" id="m-back-home">← Home</button>
+      </div>`);
+    $('m-kid-start').onclick = () => { closeModal(); show('s-game'); startKidStage(1); };
+    $('m-adult-start').onclick = () => { closeModal(); show('s-game'); startStage(P().stage || 1, 'relaxed'); };
+    $('m-back-home').onclick = () => { closeModal(); quitToMenu(); };
+    return;
+  }
+  toast('Next lesson!');
+  loadLearnLesson(G.lessonIndex);
+}
+
+/* ---------------- INPUT ---------------- */
+function onPointerDown(e){
+  const cell = e.target.closest('.cell');
+  if(!cell || G.finished || G.paused) return;
+  e.preventDefault();
+  const i = +cell.dataset.i;
+  if(G.locked.has(i)) return;
+
+  if(G.learnMode){
+    const lesson = LEARN_LESSONS[G.lessonIndex];
+    const row = Math.floor(i / G.size);
+    if(!lesson.allowedRows.includes(row)){
+      shakeCell(i);
+      toast('Try the highlighted row first!');
+      return;
+    }
+    const target = G.state[i] === 1 ? 0 : 1;
+    // In Lesson 2, wrong cell bounces
+    if(G.lessonIndex === 1 && target === 1 && !G.solution[i]){
+      shakeCell(i);
+      toast('Not that one — try another!');
+      return;
+    }
+    G.undoStack.push({ i, prev: G.state[i] });
+    G.state[i] = target;
+    updateCell(i);
+    updateCluesDone();
+    if(lesson.finishCheck(G.state)){
+      G.finished = true;
+      setTimeout(() => {
+        openModal(`
+          <h2>⭐ Nice job!</h2>
+          <p>${LEARN_LESSONS[G.lessonIndex].prompt}</p>
+          <button class="primary" style="width:100%" id="m-next-lesson">Next Lesson →</button>`);
+        $('m-next-lesson').onclick = () => { closeModal(); G.finished = false; advanceLearnLesson(); };
+      }, 500);
+    }
+    return;
+  }
+
+  let target;
+  if(e.button === 2 || G.tool === 'mark'){
+    target = G.state[i] === 2 ? 0 : 2;
+  } else {
+    target = G.state[i] === 1 ? 0 : 1;
+  }
+  G.paintTarget = target;
+  G.painted = new Set();
+  applyPaint(i);
+  try { e.target.setPointerCapture(e.pointerId); } catch(err){}
+}
+
+function onPointerMove(e){
+  if(G.paintTarget === undefined || G.finished || G.paused || G.learnMode) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = el && el.closest ? el.closest('.cell') : null;
+  if(!cell) return;
+  const i = +cell.dataset.i;
+  if(G.painted.has(i) || G.locked.has(i)) return;
+  applyPaint(i);
+}
+
+document.addEventListener('pointerup', () => { G.paintTarget = undefined; });
+document.addEventListener('pointercancel', () => { G.paintTarget = undefined; });
+
+function shakeCell(i){
+  const el = G.cellEls[i];
+  if(!el) return;
+  el.classList.add('shake');
+  setTimeout(() => el.classList.remove('shake'), 320);
+}
+
+function applyPaint(i){
+  if(G.locked.has(i)) return;
+  const t = G.paintTarget;
+  if(G.state[i] === t) return;
+
+  G.undoStack.push({ i, prev: G.state[i] });
+  G.state[i] = t;
+
+  if(t === 1 && !G.solution[i]){
+    if(G.kidMode){
+      // Kid mode: gentle bounce back, no error count
+      G.undoStack.pop();
+      G.state[i] = 0;
+      updateCell(i);
+      shakeCell(i);
+      return;
+    }
+    G.errors++;
+  }
+
+  G.painted.add(i);
+  updateCell(i);
+  afterChange();
+}
+
+/* ---------------- RESOLUTION LOGIC ---------------- */
+function updateCluesDone(){
+  const N = G.size;
+  for(let y = 0; y < N; y++){
+    if(G.learnMode && !LEARN_LESSONS[G.lessonIndex].allowedRows.includes(y)) continue;
+    const row = [];
+    for(let x = 0; x < N; x++) row.push(G.state[y * N + x] === 1);
+    const ok = lineClues(row).join() === G.cluesRow[y].join();
+    if(G.rowClueEls[y]) G.rowClueEls[y].classList.toggle('done', ok);
+  }
+  for(let x = 0; x < N; x++){
+    if(G.learnMode) continue;
+    const col = [];
+    for(let y = 0; y < N; y++) col.push(G.state[y * N + x] === 1);
+    const ok = lineClues(col).join() === G.cluesCol[x].join();
+    if(G.colClueEls[x]) G.colClueEls[x].classList.toggle('done', ok);
+  }
+}
+
+function autoMark(){
+  const N = G.size;
+  for(let k = 0; k < N; k++){
+    let rMatch = true;
+    for(let j = 0; j < N; j++){ const i = k * N + j; if((G.state[i] === 1) !== G.solution[i]){ rMatch = false; break; } }
+    if(rMatch){
+      for(let j = 0; j < N; j++){
+        const i = k * N + j;
+        if(G.state[i] === 0 && !G.solution[i]){ G.undoStack.push({ i, prev: 0 }); G.state[i] = 2; updateCell(i); }
+      }
+    }
+    let cMatch = true;
+    for(let j = 0; j < N; j++){ const i = j * N + k; if((G.state[i] === 1) !== G.solution[i]){ cMatch = false; break; } }
+    if(cMatch){
+      for(let j = 0; j < N; j++){
+        const i = j * N + k;
+        if(G.state[i] === 0 && !G.solution[i]){ G.undoStack.push({ i, prev: 0 }); G.state[i] = 2; updateCell(i); }
+      }
+    }
+  }
+}
+
+function afterChange(){
+  updateCluesDone();
+  const p = P();
+  if(G.kidMode){
+    autoMark();
+    updateCluesDone();
+  } else if(p && p.premium.autoMark){
+    autoMark();
+    updateCluesDone();
+  }
+  if(!G.finished && checkWin()) onWin();
+  resetIdleNudge();
+}
+
+function checkWin(){
+  const N = G.size;
+  for(let y = 0; y < N; y++){
+    const row = [];
+    for(let x = 0; x < N; x++) row.push(G.state[y * N + x] === 1);
+    if(lineClues(row).join() !== G.cluesRow[y].join()) return false;
+  }
+  for(let x = 0; x < N; x++){
+    const col = [];
+    for(let y = 0; y < N; y++) col.push(G.state[y * N + x] === 1);
+    if(lineClues(col).join() !== G.cluesCol[x].join()) return false;
+  }
+  return true;
+}
+
+/* ---------------- TIMER ---------------- */
+function startTimer(){
+  clearInterval(G.timerId);
+  if(G.kidMode || G.learnMode) return;
+  G.startTime = performance.now() - G.elapsed * 1000;
+  G.running = true;
+  G.timerId = setInterval(tick, 200);
+}
+function tick(){
+  if(!G.running || G.paused || G.kidMode || G.learnMode) return;
+  G.elapsed = (performance.now() - G.startTime) / 1000;
+  renderTimer();
+  if(G.mode === 'standard' && G.timeLimit > 0 && G.elapsed >= G.timeLimit) timeUp();
+}
+function fmtTime(s){
+  s = Math.max(0, Math.floor(s));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function renderTimer(){
+  const el = $('hud-time');
+  if(!el) return;
+  if(G.learnMode){ el.textContent = '🎓'; return; }
+  if(G.kidMode){ el.textContent = '⭐'; return; }
+  const wrap = $('hud-timewrap');
+  if(G.mode === 'standard' && G.timeLimit > 0){
+    const left = Math.max(0, G.timeLimit - G.elapsed);
+    el.textContent = fmtTime(left);
+    wrap.classList.toggle('danger', left <= 30);
+  } else {
+    el.textContent = fmtTime(G.elapsed);
+    wrap.classList.remove('danger');
+  }
+}
+function timeUp(){
+  G.paused = true;
+  const price = 40;
+  openModal(`
+    <h2>⏰ Time's Up</h2>
+    <p>You ran out of time on stage ${G.stage}. Buy 45 more seconds, or restart the puzzle.</p>
+    <div class="btn-col">
+      <button class="primary" id="m-add">🪙 ${price} coins → +45s</button>
+      <button class="ghost" id="m-restart">🔄 Restart Stage</button>
+      <button class="ghost" id="m-quit2">← Quit to Menu</button>
+    </div>`);
+  $('m-add').onclick = () => {
+    const p = P();
+    if(p.coins < price){ toast('Not enough coins'); return; }
+    p.coins -= price; persist();
+    G.timeLimit += 45;
+    G.paused = false;
+    closeModal();
+    renderHud();
+  };
+  $('m-restart').onclick = () => { closeModal(); startStage(G.stage, G.mode); };
+  $('m-quit2').onclick = () => { closeModal(); quitToMenu(); };
+}
+
+/* ---------------- HUD ---------------- */
+function renderHud(){
+  const p = P(); if(!p) return;
+  if(G.learnMode){
+    $('hud-stage').textContent = LEARN_LESSONS[G.lessonIndex].title;
+  } else if(G.kidMode){
+    $('hud-stage').textContent = 'Picture: ' + G.shapeName;
+  } else {
+    $('hud-stage').textContent = 'Stage ' + G.stage;
+  }
+  $('hud-size').textContent = G.size + '×' + G.size;
+  $('hud-coins').textContent = p.coins;
+  $('c-hint').textContent = p.boosts.hint;
+  $('c-row').textContent = p.boosts.row;
+  $('c-col').textContent = p.boosts.col;
+  renderTimer();
+}
+
+/* ---------------- TOOLS & BOOSTS ---------------- */
+$('tool-fill').onclick = () => {
+  G.tool = 'fill';
+  $('tool-fill').classList.add('active');
+  $('tool-mark').classList.remove('active');
+};
+$('tool-mark').onclick = () => {
+  G.tool = 'mark';
+  $('tool-mark').classList.add('active');
+  $('tool-fill').classList.remove('active');
+};
+$('btn-undo').onclick = () => {
+  if(G.finished || G.paused || G.learnMode) return;
+  const last = G.undoStack.pop();
+  if(!last){ toast('Nothing to undo'); return; }
+  if(G.locked.has(last.i)) G.locked.delete(last.i);
+  G.state[last.i] = last.prev;
+  updateCell(last.i);
+  updateCluesDone();
+};
+
+$('btn-hint').onclick = () => useBoost('hint');
+$('btn-row').onclick  = () => useBoost('row');
+$('btn-col').onclick  = () => useBoost('col');
+$('btn-peek').onclick = () => {
+  if(G.finished) return;
+  const shape = G.shape;
+  if(!shape) return;
+  let preview = '<div style="text-align:center"><div class="kid-preview">';
+  for(let y = 0; y < 5; y++)
+    for(let x = 0; x < 5; x++)
+      preview += `<div class="kp-cell ${shape.grid[y][x]==='#'?'on':''}"></div>`;
+  preview += `</div></div>`;
+  openModal(`
+    <h2>👁 Peek at Picture</h2>
+    ${preview}
+    <p style="text-align:center;color:var(--muted);font-size:13px">It's a <b>${G.shapeName}</b>! Can you finish coloring it?</p>
+    <button class="primary" style="width:100%" id="m-close">Got it</button>`);
+  $('m-close').onclick = closeModal;
+};
+$('btn-practice-again').onclick = () => {
+  if(G.kidMode){ startKidStage(G.stage); }
+  else if(!G.learnMode){ startStage(G.stage, G.mode); }
+};
+
+const BOOST_PRICE = { hint: 60, row: 120, col: 120 };
+const BOOST_NAME  = { hint: 'Hint', row: 'Row Scan', col: 'Column Scan' };
+
+function useBoost(kind){
+  const p = P();
+  if(!p || G.finished || G.paused || G.learnMode) return;
+
+  if(p.boosts[kind] <= 0){
+    const price = BOOST_PRICE[kind];
+    if(p.coins < price){ toast('Not enough coins for ' + BOOST_NAME[kind]); return; }
+    openModal(`
+      <h2>Out of ${BOOST_NAME[kind]}s</h2>
+      <p>You have no ${BOOST_NAME[kind]} boosts left. Buy one for <b>🪙 ${price} coins</b>?</p>
+      <div class="btn-col">
+        <button class="primary" id="m-buy">Buy for 🪙 ${price}</button>
+        <button class="ghost" id="m-cancel">Cancel</button>
+      </div>`);
+    $('m-buy').onclick = () => {
+      if(p.coins < price){ toast('Not enough coins'); return; }
+      p.coins -= price; p.boosts[kind]++;
+      persist(); closeModal(); renderHud();
+      toast('Purchased 1 ' + BOOST_NAME[kind]);
+    };
+    $('m-cancel').onclick = closeModal;
+    return;
+  }
+
+  p.boosts[kind]--;
+  if(kind === 'hint') G.hintsUsed++;
+  persist();
+
+  if(kind === 'hint') revealCell();
+  if(kind === 'row')  revealLine('row');
+  if(kind === 'col')  revealLine('col');
+
+  renderHud();
+  afterChange();
+}
+
+function revealCell(){
+  const N = G.size;
+  const cands = [];
+  for(let i = 0; i < N * N; i++){
+    if(G.locked.has(i)) continue;
+    if(G.solution[i] && G.state[i] !== 1) cands.push(i);
+  }
+  let pick;
+  if(cands.length){
+    pick = cands[Math.floor(Math.random() * cands.length)];
+  } else {
+    for(let i = 0; i < N * N; i++){
+      if(!G.solution[i] && G.state[i] === 1){ pick = i; break; }
+    }
+  }
+  if(pick === undefined){ toast('Nothing left to reveal'); return; }
+  G.undoStack.push({ i: pick, prev: G.state[pick] });
+  G.state[pick] = G.solution[pick] ? 1 : 2;
+  G.locked.add(pick);
+  updateCell(pick);
+}
+
+function revealLine(kind){
+  const N = G.size;
+  const lines = [];
+  for(let k = 0; k < N; k++){
+    let solved = true;
+    for(let j = 0; j < N; j++){
+      const i = kind === 'row' ? k * N + j : j * N + k;
+      if((G.state[i] === 1) !== G.solution[i]){ solved = false; break; }
+    }
+    if(!solved) lines.push(k);
+  }
+  if(!lines.length){ toast('All lines already solved'); return; }
+  const k = lines[Math.floor(Math.random() * lines.length)];
+  for(let j = 0; j < N; j++){
+    const i = kind === 'row' ? k * N + j : j * N + k;
+    G.undoStack.push({ i, prev: G.state[i] });
+    G.state[i] = G.solution[i] ? 1 : 2;
+    G.locked.add(i);
+    updateCell(i);
+  }
+}
+
+/* ---------------- WIN / PROGRESS ---------------- */
+function addXp(amount){
+  const p = P();
+  p.xp += amount;
+  let ups = 0;
+  while(p.xp >= xpNeed(p.level)){
+    p.xp -= xpNeed(p.level);
+    p.level++;
+    ups++;
+    p.coins += 50;
+    const keys = ['hint', 'row', 'col'];
+    p.boosts[keys[Math.floor(Math.random() * keys.length)]]++;
+  }
+  return ups;
+}
+
+function showKidResult(stars, coins){
+  const shape = G.shape;
+  let starsHtml = '';
+  for(let i = 0; i < 3; i++) starsHtml += i < stars ? '⭐' : '☆';
+
+  let preview = '<div class="kid-preview">';
+  for(let y = 0; y < 5; y++)
+    for(let x = 0; x < 5; x++)
+      preview += `<div class="kp-cell ${shape.grid[y][x]==='#'?'on':''}"></div>`;
+  preview += '</div>';
+
+  openModal(`
+    <h2 style="text-align:center">🎉 You made a ${G.shapeName}!</h2>
+    <div class="star-row">${starsHtml}</div>
+    <div style="text-align:center">${preview}</div>
+    <p style="text-align:center;color:var(--gold);font-weight:800;margin:14px 0 6px">+${coins} 🪙</p>
+    <div class="btn-col">
+      <button class="primary" id="m-next">Next Picture →</button>
+      <button class="ghost" id="m-replay">🔄 Practice this again</button>
+      <button class="ghost" id="m-home">← Menu</button>
+    </div>`);
+  $('m-next').onclick = () => { closeModal(); startKidStage(G.stage + 1); };
+  $('m-replay').onclick = () => { closeModal(); startKidStage(G.stage); };
+  $('m-home').onclick = () => { closeModal(); quitToMenu(); };
+}
+
+function onWin(){
+  G.finished = true;
+  G.running = false;
+  clearInterval(G.timerId);
+
+  const p = P();
+  const N = G.size;
+
+  if(G.kidMode){
+    const penalty = G.errors + (G.hintsUsed || 0);
+    const stars = penalty === 0 ? 3 : penalty <= 2 ? 2 : 1;
+    p.stars = p.stars || {};
+    p.stars[G.stage] = Math.max(p.stars[G.stage] || 0, stars);
+    p.stickerBook = p.stickerBook || [];
+    if(G.shapeName && !p.stickerBook.includes(G.shapeName)) p.stickerBook.push(G.shapeName);
+    const coins = stars * 5;
+    p.coins += coins;
+    p.stage = Math.max(p.stage, G.stage + 1);
+    addXp(15);
+    persist();
+    renderHud();
+    showKidResult(stars, coins);
+    return;
+  }
+
+  const base       = N * N * 10;
+  const timeBonus  = Math.max(0, Math.round(N * N * 4 - G.elapsed)) * 6;
+  const errPenalty = G.errors * 12;
+  const stageMult  = 1 + (G.stage - 1) * 0.03;
+  const score      = Math.max(50, Math.round((base + timeBonus - errPenalty) * stageMult));
+
+  let coins = Math.round(score / 22);
+  const doubled = p.premium.doubleCoins;
+  if(doubled) coins *= 2;
+
+  const xpGain = 40 + N * 8;
+
+  p.coins += coins;
+  p.stats.solved++;
+  p.stats.bestScore = Math.max(p.stats.bestScore, score);
+  p.stats.totalTime += Math.round(G.elapsed);
+  p.stage = Math.max(p.stage, G.stage + 1);
+
+  const ups = addXp(xpGain);
+
+  save.board.push({
+    name: p.name, avatar: p.avatar, score, stage: G.stage,
+    size: N, time: Math.round(G.elapsed), date: Date.now()
+  });
+  save.board.sort((a, b) => b.score - a.score);
+  save.board = save.board.slice(0, 50);
+
+  persist();
+  renderHud();
+
+  let upHtml = '';
+  if(ups > 0){
+    upHtml = `<div class="score-rows" style="border:1px solid var(--accent)">
+      <div class="tot" style="border:none;padding:0;color:var(--accent2)">
+        ⬆ LEVEL UP! Now Lv ${p.level} — +${ups * 50} coins, +${ups} boost${ups > 1 ? 's' : ''}
+      </div></div>`;
+  }
+
+  openModal(`
+    <h2>✨ Puzzle Solved</h2>
+    <div class="score-rows">
+      <div><span>Base (${N}×${N})</span><span class="pos">+${base}</span></div>
+      <div><span>Time bonus</span><span class="pos">+${timeBonus}</span></div>
+      <div><span>Mistakes (${G.errors})</span><span class="neg">-${errPenalty}</span></div>
+      <div><span>Stage multiplier</span><span>×${stageMult.toFixed(2)}</span></div>
+      <div class="tot"><span>Score</span><span>${score}</span></div>
+      <div class="tot" style="border:none;padding-top:4px"><span>Coins${doubled ? ' (2×)' : ''}</span><span style="color:var(--gold)">+${coins}</span></div>
+      <div style="font-size:12px;color:var(--muted);justify-content:center">+${xpGain} XP</div>
+    </div>
+    ${upHtml}
+    <div class="btn-col">
+      <button class="primary" id="m-next">Next Stage → ${p.stage}</button>
+      <button class="ghost" id="m-home">← Menu</button>
+    </div>`);
+
+  $('m-next').onclick = () => { closeModal(); startStage(p.stage, G.mode); };
+  $('m-home').onclick = () => { closeModal(); quitToMenu(); };
+}
+
+function quitToMenu(){
+  G.running = false;
+  clearInterval(G.timerId);
+  G.finished = true;
+  show('s-home');
+}
+
+$('btn-quit').onclick = () => {
+  if(G.finished || G.learnMode){ quitToMenu(); return; }
+  openModal(`
+    <h2>Leave puzzle?</h2>
+    <p>Your progress on this stage will be lost. Stage progress overall is saved.</p>
+    <div class="btn-col">
+      <button class="primary" id="m-yes">Leave</button>
+      <button class="ghost" id="m-no">Keep Playing</button>
+    </div>`);
+  $('m-yes').onclick = () => { closeModal(); quitToMenu(); };
+  $('m-no').onclick = closeModal;
+};
+
+$('btn-pause').onclick = () => {
+  if(G.finished || G.learnMode) return;
+  G.paused = true;
+  openModal(`
+    <h2>Paused</h2>
+    <p>${G.kidMode ? 'Picture: ' + G.shapeName : 'Stage ' + G.stage + ' · ' + G.size + '×' + G.size + ' · ' + fmtTime(G.elapsed)}</p>
+    <div class="btn-col">
+      <button class="primary" id="m-resume">Resume</button>
+      <button class="ghost" id="m-leave">Leave Puzzle</button>
+    </div>`);
+  $('m-resume').onclick = () => { G.paused = false; closeModal(); };
+  $('m-leave').onclick = () => { closeModal(); quitToMenu(); };
+};
+
+/* ---------------- IDLE NUDGE ---------------- */
+let idleTimer = null, idleNudged = false;
+function resetIdleNudge(){
+  clearTimeout(idleTimer);
+  idleNudged = false;
+  if(!P()) return;
+  idleTimer = setTimeout(() => {
+    if(idleNudged || G.finished || G.paused) return;
+    if(!$('s-game').classList.contains('active')) return;
+    idleNudged = true;
+    toast(G.kidMode || G.learnMode ? 'Stuck? Tap the ❓ button for help!' : 'Need a reminder? Tap ❓ in the corner');
+  }, 40000);
+}
+function startIdleNudge(){ resetIdleNudge(); }
+
+/* ---------------- STORE ---------------- */
+const STORE_ITEMS = [
+  { id:'hint3',  name:'3 Hints',        desc:'Reveal 3 correct cells',        cost:150, type:'boost',   key:'hint', qty:3, icon:'💡' },
+  { id:'row3',   name:'3 Row Scans',    desc:'Auto-solve 3 rows',             cost:260, type:'boost',   key:'row',  qty:3, icon:'➖' },
+  { id:'col3',   name:'3 Column Scans', desc:'Auto-solve 3 columns',          cost:260, type:'boost',   key:'col',  qty:3, icon:'▮' },
+  { id:'double', name:'Double Coins',   desc:'Permanently earn 2× coins',     cost:1500, type:'premium', key:'doubleCoins', icon:'✨' },
+  { id:'auto',   name:'Auto-Mark',      desc:'Auto-✕ completed lines forever',cost:900,  type:'premium', key:'autoMark',    icon:'🎯' },
+  { id:'time',   name:'Time Bank',      desc:'+50% time in Standard mode',    cost:700,  type:'premium', key:'timeBank',    icon:'⏱' },
+  { id:'themes', name:'Theme Pack',     desc:'Unlock 4 extra colour themes',  cost:600,  type:'themes',  icon:'🎨' }
+];
+
+const COIN_PACKS = [
+  { id:'c500',  coins:500,  label:'500 coins' },
+  { id:'c1200', coins:1200, label:'1,200 coins' },
+  { id:'c3000', coins:3000, label:'3,000 coins' }
+];
+
+function renderStore(){
+  const p = P(); if(!p) return;
+  $('store-coins').textContent = p.coins;
+
+  const list = $('store-list');
+  list.innerHTML = '';
+  STORE_ITEMS.forEach(it => {
+    const owned = it.type === 'premium'
+      ? p.premium[it.key]
+      : (it.type === 'themes' ? p.unlockedThemes.length >= 5 : false);
+
+    const div = document.createElement('div');
+    div.className = 'store-item';
+    div.innerHTML = `
+      <div class="si-icon">${it.icon}</div>
+      <div class="si-body">
+        <div class="si-name">${it.name}</div>
+        <div class="si-desc">${it.desc}</div>
+      </div>
+      <button class="buy ${owned ? 'owned' : ''}" ${owned ? 'disabled' : ''}>
+        ${owned ? 'Owned' : '🪙 ' + it.cost}
+      </button>`;
+    if(!owned) div.querySelector('.buy').onclick = () => buyItem(it);
+    list.appendChild(div);
+  });
+
+  const cl = $('store-coins-list');
+  cl.innerHTML = '';
+  COIN_PACKS.forEach(pk => {
+    const div = document.createElement('div');
+    div.className = 'store-item';
+    div.innerHTML = `
+      <div class="si-icon">🪙</div>
+      <div class="si-body">
+        <div class="si-name">${pk.label}</div>
+        <div class="si-desc">Demo grant — no real charge</div>
+      </div>
+      <button class="buy">Add</button>`;
+    div.querySelector('.buy').onclick = () => {
+      P().coins += pk.coins;
+      persist(); renderStore();
+      toast(`+${pk.coins} coins (demo)`);
+    };
+    cl.appendChild(div);
+  });
+}
+
+function buyItem(it){
+  const p = P();
+  if(p.coins < it.cost){ toast('Not enough coins — solve more puzzles!'); return; }
+  p.coins -= it.cost;
+
+  if(it.type === 'boost')  p.boosts[it.key] += it.qty;
+  if(it.type === 'premium') p.premium[it.key] = true;
+  if(it.type === 'themes'){
+    ['forest','sunset','ocean','mono'].forEach(t => {
+      if(!p.unlockedThemes.includes(t)) p.unlockedThemes.push(t);
+    });
+  }
+  persist();
+  renderStore();
+  toast('Purchased: ' + it.name);
+}
+
+/* ---------------- LEADERBOARD ---------------- */
+function renderBoard(){
+  const list = $('lb-list');
+  list.innerHTML = '';
+  if(!save.board.length){
+    list.innerHTML = '<p style="text-align:center;color:var(--muted);font-size:14px;padding:40px 0">No scores yet — be the first!</p>';
+    return;
+  }
+  save.board.slice(0, 50).forEach((e, idx) => {
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.innerHTML = `
+      <div class="lb-rank ${idx < 3 ? 'top' : ''}">${idx + 1}</div>
+      <div style="font-size:19px">${e.avatar || '👤'}</div>
+      <div class="lb-name">${escapeHtml(e.name)}</div>
+      <div class="lb-meta">Stage ${e.stage}<br>${e.size}×${e.size} · ${fmtTime(e.time)}</div>
+      <div class="lb-score">${e.score}</div>`;
+    list.appendChild(row);
+  });
+}
+
+/* ---------------- RESPONSIVE REBUILD ---------------- */
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if($('s-game').classList.contains('active') && G.state.length) buildBoard();
+  }, 180);
+});
+
+/* ---------------- BOOT ---------------- */
+loadSave();
+applyTheme();
+pendingAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+if(P()){
+  updateDailyStreak();
+  show('s-home');
+} else {
+  show('s-profiles');
+}
+</script>
+</body>
+</html>
